@@ -100,8 +100,12 @@ from GitHub Actions.
 
 Required secret in the `Link-shorter` repository:
 
-- `CONFIG_REPO_PAT` — token allowed to read and create branches/PRs in
+- `CONFIG_REPO_PATH` — token allowed to read and create branches/PRs in
   `CSU-2026-2/Link-shorter-helm`.
+
+The workflow secret name must be exactly `CONFIG_REPO_PATH`. It is a GitHub PAT,
+not a repository URL. `ghcr-secret` and Argo CD repository credentials are separate
+Kubernetes credentials and are not GitHub Actions secrets.
 
 The automatically provided `GITHUB_TOKEN` needs `packages: write` and `contents: write`
 permissions, which are declared in the workflow.

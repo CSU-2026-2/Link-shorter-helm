@@ -35,6 +35,8 @@ spec:
           imagePullPolicy: {{ .Values.global.migrations.image.pullPolicy }}
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
+          resources:
+            {{- toYaml .Values.global.resources | nindent 12 }}
           args: ["update"]
           env:
             - name: LIQUIBASE_COMMAND_URL
