@@ -24,7 +24,7 @@ global:
     image:
       repository: ghcr.io/csu-2026-2/link-shorter-migrations
       pullPolicy: IfNotPresent
-      tag: migrations-sha-0000000
+      tag: migrations-sha-052c272
     backoffLimit: 3
     activeDeadlineSeconds: 300
 
