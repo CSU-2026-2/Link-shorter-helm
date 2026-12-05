@@ -1,0 +1,9 @@
+component:
+  name: redirect-service
+  image:
+    repository: ghcr.io/csu-2026-2/redirect-service
+    tag: redirect-service-sha-0000000
+  env:
+    LINK_SERVICE_GRPC_ADDR: link-service:9090
+  httpRoute:
+    enabled: false

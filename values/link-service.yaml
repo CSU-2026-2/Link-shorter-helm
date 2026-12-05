@@ -1,0 +1,9 @@
+component:
+  name: link-service
+  image:
+    repository: ghcr.io/csu-2026-2/link-shorter
+    tag: link-service-sha-0000000
+  env:
+    POSTGRES_MAX_CONNS: "10"
+  httpRoute:
+    enabled: false

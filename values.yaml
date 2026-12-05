@@ -1,0 +1,107 @@
+global:
+  imagePullSecrets:
+    # Set to [] when all images are public.
+    - name: ghcr-secret
+
+  appEnvironment: production
+
+  database:
+    host: postgres.database.svc.cluster.local
+    port: 5432
+    user: postgres
+    name: link_shorter
+    maxConnections: 10
+    passwordSecret:
+      name: link-shorter-db
+      key: POSTGRES_PASSWORD
+
+  kafka:
+    brokers: kafka.kafka.svc.cluster.local:9092
+    topic: analytics.events
+
+  migrations:
+    enabled: true
+    image:
+      repository: ghcr.io/csu-2026-2/link-shorter-migrations
+      pullPolicy: IfNotPresent
+      tag: migrations-sha-0000000
+    backoffLimit: 3
+    activeDeadlineSeconds: 300
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+  nodeSelector:
+    kubernetes.io/os: linux
+  tolerations: []
+  affinity: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+serviceAccount:
+  create: false
+  name: ""
+  automount: false
+
+# Default component. Argo CD Applications override this with one of:
+# values/link-service.yaml, values/redirect-service.yaml or values/metric-service.yaml.
+component:
+  name: link-service
+  image:
+    repository: ghcr.io/csu-2026-2/link-shorter
+    pullPolicy: IfNotPresent
+    tag: link-service-sha-0000000
+  replicaCount: 2
+  containerPort: 8080
+  terminationGracePeriodSeconds: 15
+  env: {}
+  resources: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  service:
+    enabled: true
+    type: ClusterIP
+    port: 80
+  httpRoute:
+    enabled: false
+    hostname: short.example.com
+    gateway:
+      name: eg
+      namespace: default
+      httpsListener: https
+  pdb:
+    enabled: true
+    minAvailable: 1
+  probes:
+    liveness:
+      httpGet:
+        path: /healthz
+        port: http
+      initialDelaySeconds: 5
+      periodSeconds: 10
+      timeoutSeconds: 2
+      failureThreshold: 3
+    readiness:
+      httpGet:
+        path: /readyz
+        port: http
+      initialDelaySeconds: 5
+      periodSeconds: 10
+      timeoutSeconds: 2
+      failureThreshold: 3

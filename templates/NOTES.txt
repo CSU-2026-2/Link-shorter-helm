@@ -1,0 +1,13 @@
+{{ include "link-shorter.name" . }} has been installed as a Kubernetes Service.
+
+Check the rollout:
+  kubectl rollout status deployment/{{ include "link-shorter.fullname" . }} -n {{ .Release.Namespace }}
+  kubectl get pods,svc -n {{ .Release.Namespace }}
+
+The migration Job runs as an Argo CD PreSync hook before this component Deployment.
+{{- if not .Values.httpRoute.enabled }}
+
+HTTPRoute is disabled. For a local smoke test:
+  kubectl port-forward svc/{{ include "link-shorter.fullname" . }} 8080:{{ .Values.service.port }} -n {{ .Release.Namespace }}
+  curl http://127.0.0.1:8080/healthz
+{{- end }}

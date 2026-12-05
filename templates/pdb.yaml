@@ -1,0 +1,13 @@
+{{- if and .Values.component.pdb.enabled .Values.component.service.enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "link-shorter.fullname" . }}
+  labels:
+    {{- include "link-shorter.labels" . | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.component.pdb.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "link-shorter.selectorLabels" . | nindent 6 }}
+{{- end }}

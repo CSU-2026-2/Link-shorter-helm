@@ -1,0 +1,90 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "link-shorter.fullname" . }}
+  labels:
+    {{- include "link-shorter.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.component.replicaCount }}
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      {{- include "link-shorter.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "link-shorter.selectorLabels" . | nindent 8 }}
+      {{- with .Values.component.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      automountServiceAccountToken: {{ .Values.serviceAccount.automount }}
+      serviceAccountName: {{ include "link-shorter.serviceAccountName" . }}
+      terminationGracePeriodSeconds: {{ .Values.component.terminationGracePeriodSeconds }}
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: {{ include "link-shorter.name" . }}
+          image: "{{ .Values.component.image.repository }}:{{ .Values.component.image.tag }}"
+          imagePullPolicy: {{ .Values.component.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.component.containerPort }}
+              protocol: TCP
+          env:
+            - name: APP_NAME
+              value: {{ include "link-shorter.name" . | quote }}
+            - name: APP_ENV
+              value: {{ .Values.global.appEnvironment | quote }}
+            - name: HTTP_HOST
+              value: 0.0.0.0
+            - name: HTTP_PORT
+              value: {{ .Values.component.containerPort | quote }}
+            - name: POSTGRES_HOST
+              value: {{ .Values.global.database.host | quote }}
+            - name: POSTGRES_PORT
+              value: {{ .Values.global.database.port | quote }}
+            - name: POSTGRES_USER
+              value: {{ .Values.global.database.user | quote }}
+            - name: POSTGRES_DB
+              value: {{ .Values.global.database.name | quote }}
+            - name: POSTGRES_MAX_CONNS
+              value: {{ .Values.global.database.maxConnections | quote }}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.global.database.passwordSecret.name }}
+                  key: {{ .Values.global.database.passwordSecret.key }}
+            - name: KAFKA_BROKERS
+              value: {{ .Values.global.kafka.brokers | quote }}
+            - name: KAFKA_TOPIC
+              value: {{ .Values.global.kafka.topic | quote }}
+            {{- range $name, $value := .Values.component.env }}
+            - name: {{ $name }}
+              value: {{ $value | quote }}
+            {{- end }}
+          livenessProbe:
+            {{- toYaml .Values.component.probes.liveness | nindent 12 }}
+          readinessProbe:
+            {{- toYaml .Values.component.probes.readiness | nindent 12 }}
+          resources:
+            {{- toYaml (default .Values.global.resources .Values.component.resources) | nindent 12 }}
+      {{- with (default .Values.global.nodeSelector .Values.component.nodeSelector) }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with (default .Values.global.affinity .Values.component.affinity) }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with (default .Values.global.tolerations .Values.component.tolerations) }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

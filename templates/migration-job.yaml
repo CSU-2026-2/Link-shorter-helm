@@ -1,0 +1,51 @@
+{{- if .Values.global.migrations.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "link-shorter.fullname" . }}-migrations
+  labels:
+    helm.sh/chart: {{ include "link-shorter.chart" . }}
+    {{- include "link-shorter.migrationSelectorLabels" . | nindent 4 }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    app.kubernetes.io/part-of: link-shorter
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  backoffLimit: {{ .Values.global.migrations.backoffLimit }}
+  activeDeadlineSeconds: {{ .Values.global.migrations.activeDeadlineSeconds }}
+  ttlSecondsAfterFinished: 300
+  template:
+    metadata:
+      labels:
+        {{- include "link-shorter.migrationSelectorLabels" . | nindent 8 }}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: liquibase
+          image: "{{ .Values.global.migrations.image.repository }}:{{ .Values.global.migrations.image.tag }}"
+          imagePullPolicy: {{ .Values.global.migrations.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          args: ["update"]
+          env:
+            - name: LIQUIBASE_COMMAND_URL
+              value: "jdbc:postgresql://{{ .Values.global.database.host }}:{{ .Values.global.database.port }}/{{ .Values.global.database.name }}"
+            - name: LIQUIBASE_COMMAND_USERNAME
+              value: {{ .Values.global.database.user | quote }}
+            - name: LIQUIBASE_COMMAND_CHANGELOG_FILE
+              value: /liquibase/migrations/db.changelog-master.yaml
+            - name: LIQUIBASE_COMMAND_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.global.database.passwordSecret.name }}
+                  key: {{ .Values.global.database.passwordSecret.key }}
+{{- end }}

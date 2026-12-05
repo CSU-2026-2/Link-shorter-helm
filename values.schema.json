@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["global", "component"],
+  "properties": {
+    "global": {
+      "type": "object",
+      "required": ["database", "kafka", "migrations", "resources"],
+      "properties": {
+        "imagePullSecrets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name"],
+            "properties": { "name": { "type": "string", "minLength": 1 } }
+          }
+        },
+        "appEnvironment": { "type": "string", "minLength": 1 },
+        "database": {
+          "type": "object",
+          "required": ["host", "port", "user", "name", "passwordSecret"],
+          "properties": {
+            "host": { "type": "string", "minLength": 1 },
+            "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+            "user": { "type": "string", "minLength": 1 },
+            "name": { "type": "string", "minLength": 1 },
+            "maxConnections": { "type": "integer", "minimum": 1 },
+            "passwordSecret": {
+              "type": "object",
+              "required": ["name", "key"],
+              "properties": {
+                "name": { "type": "string", "minLength": 1 },
+                "key": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        },
+        "kafka": {
+          "type": "object",
+          "required": ["brokers", "topic"],
+          "properties": {
+            "brokers": { "type": "string", "minLength": 1 },
+            "topic": { "type": "string", "minLength": 1 }
+          }
+        },
+        "migrations": {
+          "type": "object",
+          "required": ["enabled", "image"],
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "backoffLimit": { "type": "integer", "minimum": 0 },
+            "activeDeadlineSeconds": { "type": "integer", "minimum": 1 },
+            "image": {
+              "type": "object",
+              "required": ["repository", "tag"],
+              "properties": {
+                "repository": { "type": "string", "minLength": 1 },
+                "pullPolicy": { "type": "string", "enum": ["Always", "IfNotPresent", "Never"] },
+                "tag": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        },
+        "resources": { "type": "object" }
+      }
+    },
+    "component": {
+      "type": "object",
+      "required": ["name", "image", "replicaCount", "containerPort", "service", "httpRoute", "pdb", "probes"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "image": {
+          "type": "object",
+          "required": ["repository", "tag"],
+          "properties": {
+            "repository": { "type": "string", "minLength": 1 },
+            "pullPolicy": { "type": "string", "enum": ["Always", "IfNotPresent", "Never"] },
+            "tag": { "type": "string", "minLength": 1 }
+          }
+        },
+        "replicaCount": { "type": "integer", "minimum": 1 },
+        "containerPort": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "env": { "type": "object" },
+        "resources": { "type": "object" },
+        "service": {
+          "type": "object",
+          "required": ["enabled", "type", "port"],
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "type": { "type": "string", "enum": ["ClusterIP", "NodePort", "LoadBalancer"] },
+            "port": { "type": "integer", "minimum": 1, "maximum": 65535 }
+          }
+        },
+        "httpRoute": {
+          "type": "object",
+          "required": ["enabled", "hostname", "gateway"],
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "hostname": { "type": "string", "minLength": 1 },
+            "gateway": {
+              "type": "object",
+              "required": ["name", "namespace", "httpsListener"],
+              "properties": {
+                "name": { "type": "string", "minLength": 1 },
+                "namespace": { "type": "string", "minLength": 1 },
+                "httpsListener": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        },
+        "pdb": { "type": "object" },
+        "probes": { "type": "object" }
+      }
+    }
+  }
+}

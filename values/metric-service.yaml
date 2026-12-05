@@ -1,0 +1,9 @@
+component:
+  name: metric-service
+  image:
+    repository: ghcr.io/csu-2026-2/metric-service
+    tag: metric-service-sha-0000000
+  env:
+    KAFKA_CONSUMER_GROUP: metric-service
+  httpRoute:
+    enabled: false

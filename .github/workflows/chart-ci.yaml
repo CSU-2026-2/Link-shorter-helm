@@ -1,0 +1,41 @@
+name: helm-chart-ci
+
+on:
+  pull_request:
+    paths:
+      - "Chart.yaml"
+      - "values.yaml"
+      - "values/**"
+      - "values.schema.json"
+      - "templates/**"
+      - ".github/workflows/chart-ci.yaml"
+  push:
+    branches: ["main"]
+    paths:
+      - "Chart.yaml"
+      - "values.yaml"
+      - "values/**"
+      - "values.schema.json"
+      - "templates/**"
+      - ".github/workflows/chart-ci.yaml"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.17.3
+      - name: Lint chart
+        run: |
+          helm lint . -f values/link-service.yaml
+          helm lint . -f values/redirect-service.yaml
+          helm lint . -f values/metric-service.yaml
+      - name: Render every service release
+        run: |
+          helm template link-service . --namespace link-shorter -f values/link-service.yaml >/tmp/link-service.yaml
+          helm template redirect-service . --namespace link-shorter -f values/redirect-service.yaml >/tmp/redirect-service.yaml
+          helm template metric-service . --namespace link-shorter -f values/metric-service.yaml >/tmp/metric-service.yaml

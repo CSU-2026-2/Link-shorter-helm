@@ -1,0 +1,27 @@
+{{- if and .Values.component.service.enabled .Values.component.httpRoute.enabled }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ include "link-shorter.fullname" . }}
+  labels:
+    {{- include "link-shorter.labels" . | nindent 4 }}
+spec:
+  parentRefs:
+    - name: {{ .Values.component.httpRoute.gateway.name }}
+      group: gateway.networking.k8s.io
+      kind: Gateway
+      namespace: {{ .Values.component.httpRoute.gateway.namespace }}
+      sectionName: {{ .Values.component.httpRoute.gateway.httpsListener }}
+  hostnames:
+    - {{ .Values.component.httpRoute.hostname | quote }}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: {{ include "link-shorter.fullname" . }}
+          group: ""
+          kind: Service
+          port: {{ .Values.component.service.port }}
+{{- end }}
