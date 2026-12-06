@@ -33,7 +33,7 @@ component:
     type: ClusterIP
     port: 80
   httpRoute:
-    enabled: false
+    enabled: true
     hostname: redirect-service.kubepractice.ru
     gateway:
       name: eg

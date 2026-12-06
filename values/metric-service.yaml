@@ -23,7 +23,7 @@ component:
     type: ClusterIP
     port: 80
   httpRoute:
-    enabled: false
+    enabled: true
     hostname: metric-service.kubepractice.ru
     gateway:
       name: eg
