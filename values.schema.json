@@ -163,6 +163,8 @@
             "tag": { "type": "string", "minLength": 1 }
           }
         },
+        "runAsUser": { "type": "integer", "minimum": 1 },
+        "runAsGroup": { "type": "integer", "minimum": 1 },
         "database": {
           "type": "object",
           "required": ["host", "port", "name", "credentials"],

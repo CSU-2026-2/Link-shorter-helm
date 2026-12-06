@@ -35,6 +35,8 @@ spec:
           imagePullPolicy: {{ .Values.component.migrations.image.pullPolicy }}
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
+            runAsUser: 1001
+            runAsGroup: 1001
           resources:
             {{- toYaml (default .Values.global.resources .Values.component.migrations.resources) | nindent 12 }}
           args: ["update"]
