@@ -34,7 +34,7 @@ component:
     port: 80
   httpRoute:
     enabled: false
-    hostname: short.example.com
+    hostname: redirect-service.kubepractice.ru
     gateway:
       name: eg
       namespace: default
