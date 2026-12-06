@@ -46,7 +46,6 @@
       "properties": {
         "name": { "type": "string", "minLength": 1 },
         "secretName": { "type": "string", "minLength": 1 },
-        "externalSecret": { "$ref": "#/$defs/externalSecret" },
         "image": {
           "type": "object",
           "required": ["repository", "tag"],
@@ -103,23 +102,6 @@
     "enabledDependency": {
       "required": ["enabled"],
       "properties": { "enabled": { "const": true } }
-    },
-    "externalSecret": {
-      "type": "object",
-      "required": ["enabled", "refreshInterval", "secretStoreRef", "remoteKey"],
-      "properties": {
-        "enabled": { "type": "boolean" },
-        "refreshInterval": { "type": "string", "minLength": 1 },
-        "remoteKey": { "type": "string", "minLength": 1 },
-        "secretStoreRef": {
-          "type": "object",
-          "required": ["name", "kind"],
-          "properties": {
-            "name": { "type": "string", "minLength": 1 },
-            "kind": { "type": "string", "enum": ["SecretStore", "ClusterSecretStore"] }
-          }
-        }
-      }
     },
     "secretCredentials": {
       "type": "object",
