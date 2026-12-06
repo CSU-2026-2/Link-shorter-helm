@@ -58,7 +58,7 @@ component:
     gateway:
       name: eg
       namespace: default
-      httpsListener: https
+      httpsListener: team4-https
   pdb:
     enabled: true
     minAvailable: 1
