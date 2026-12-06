@@ -34,15 +34,7 @@
     },
     "component": {
       "type": "object",
-      "required": ["name", "image", "replicaCount", "containerPort", "service", "httpRoute", "pdb", "probes", "migrations"],
-      "if": {
-        "anyOf": [
-          { "required": ["database"], "properties": { "database": { "$ref": "#/$defs/enabledDependency" } } },
-          { "required": ["kafka"], "properties": { "kafka": { "$ref": "#/$defs/enabledDependency" } } },
-          { "required": ["migrations"], "properties": { "migrations": { "$ref": "#/$defs/enabledDependency" } } }
-        ]
-      },
-      "then": { "required": ["secretName"] },
+      "required": ["name", "secretName", "image", "replicaCount", "containerPort", "service", "httpRoute", "pdb", "probes", "migrations"],
       "properties": {
         "name": { "type": "string", "minLength": 1 },
         "secretName": { "type": "string", "minLength": 1 },

@@ -1,5 +1,6 @@
 component:
   name: metric-service
+  secretName: metric-service
   image:
     repository: ghcr.io/csu-2026-2/metric-service
     tag: metric-service-sha-052c272
