@@ -51,5 +51,5 @@ spec:
                   key: {{ $secretKey | quote }}
             {{- end }}
             - name: LIQUIBASE_COMMAND_CHANGELOG_FILE
-              value: /liquibase/migrations/db.changelog-master.yaml
+              value: /migrations/db.changelog-master.yaml
 {{- end }}
