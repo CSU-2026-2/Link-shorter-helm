@@ -53,8 +53,8 @@ component:
     type: ClusterIP
     port: 80
   httpRoute:
-    enabled: false
-    hostname: short.example.com
+    enabled: true
+    hostname: link-service.kubepractice.ru
     gateway:
       name: eg
       namespace: default
