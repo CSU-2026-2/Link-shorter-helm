@@ -1,9 +1,74 @@
 component:
   name: link-service
+  secretName: link-service
   image:
     repository: ghcr.io/csu-2026-2/link-shorter
     tag: link-service-sha-052c272
-  env:
-    POSTGRES_MAX_CONNS: "10"
+    pullPolicy: IfNotPresent
+  replicaCount: 2
+  containerPort: 8080
+  terminationGracePeriodSeconds: 15
+  database:
+    enabled: true
+    host: 89.108.101.46
+    port: 17771
+    name: team4
+    maxConnections: 10
+    credentials:
+      keys:
+        POSTGRES_USER: POSTGRES_USER
+        POSTGRES_PASSWORD: POSTGRES_PASSWORD
+  kafka:
+    enabled: false
+  migrations:
+    enabled: true
+    image:
+      repository: ghcr.io/csu-2026-2/link-shorter-migrations
+      pullPolicy: IfNotPresent
+      tag: migrations-sha-052c272
+    backoffLimit: 3
+    activeDeadlineSeconds: 300
+    database:
+      host: 89.108.101.46
+      port: 17771
+      name: team4
+      credentials:
+        keys:
+          LIQUIBASE_COMMAND_USERNAME: POSTGRES_USER
+          LIQUIBASE_COMMAND_PASSWORD: POSTGRES_PASSWORD
+  env: {}
+  resources: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  service:
+    enabled: true
+    type: ClusterIP
+    port: 80
   httpRoute:
     enabled: false
+    hostname: short.example.com
+    gateway:
+      name: eg
+      namespace: default
+      httpsListener: https
+  pdb:
+    enabled: true
+    minAvailable: 1
+  probes:
+    liveness:
+      httpGet:
+        path: /healthz
+        port: http
+      initialDelaySeconds: 5
+      periodSeconds: 10
+      timeoutSeconds: 2
+      failureThreshold: 3
+    readiness:
+      httpGet:
+        path: /readyz
+        port: http
+      initialDelaySeconds: 5
+      periodSeconds: 10
+      timeoutSeconds: 2
+      failureThreshold: 3

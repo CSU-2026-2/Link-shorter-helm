@@ -47,25 +47,42 @@ spec:
               value: 0.0.0.0
             - name: HTTP_PORT
               value: {{ .Values.component.containerPort | quote }}
+            {{- with .Values.component.database }}
+            {{- if .enabled }}
             - name: POSTGRES_HOST
-              value: {{ .Values.global.database.host | quote }}
+              value: {{ .host | quote }}
             - name: POSTGRES_PORT
-              value: {{ .Values.global.database.port | quote }}
-            - name: POSTGRES_USER
-              value: {{ .Values.global.database.user | quote }}
+              value: {{ .port | quote }}
             - name: POSTGRES_DB
-              value: {{ .Values.global.database.name | quote }}
+              value: {{ .name | quote }}
+            {{- with .maxConnections }}
             - name: POSTGRES_MAX_CONNS
-              value: {{ .Values.global.database.maxConnections | quote }}
-            - name: POSTGRES_PASSWORD
+              value: {{ . | quote }}
+            {{- end }}
+            {{- range $envName, $secretKey := .credentials.keys }}
+            - name: {{ $envName }}
               valueFrom:
                 secretKeyRef:
-                  name: {{ .Values.global.database.passwordSecret.name }}
-                  key: {{ .Values.global.database.passwordSecret.key }}
+                  name: {{ $.Values.component.secretName | quote }}
+                  key: {{ $secretKey | quote }}
+            {{- end }}
+            {{- end }}
+            {{- end }}
+            {{- with .Values.component.kafka }}
+            {{- if .enabled }}
             - name: KAFKA_BROKERS
-              value: {{ .Values.global.kafka.brokers | quote }}
+              value: {{ .brokers | quote }}
             - name: KAFKA_TOPIC
-              value: {{ .Values.global.kafka.topic | quote }}
+              value: {{ .topic | quote }}
+            {{- range $envName, $secretKey := .credentials.keys }}
+            - name: {{ $envName }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.component.secretName | quote }}
+                  key: {{ $secretKey | quote }}
+            {{- end }}
+            {{- end }}
+            {{- end }}
             {{- range $name, $value := .Values.component.env }}
             - name: {{ $name }}
               value: {{ $value | quote }}

@@ -1,4 +1,4 @@
-{{- if .Values.global.migrations.enabled }}
+{{- if .Values.component.migrations.enabled }}
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -13,8 +13,8 @@ metadata:
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
     argocd.argoproj.io/sync-wave: "-1"
 spec:
-  backoffLimit: {{ .Values.global.migrations.backoffLimit }}
-  activeDeadlineSeconds: {{ .Values.global.migrations.activeDeadlineSeconds }}
+  backoffLimit: {{ .Values.component.migrations.backoffLimit }}
+  activeDeadlineSeconds: {{ .Values.component.migrations.activeDeadlineSeconds }}
   ttlSecondsAfterFinished: 300
   template:
     metadata:
@@ -31,23 +31,23 @@ spec:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
       containers:
         - name: liquibase
-          image: "{{ .Values.global.migrations.image.repository }}:{{ .Values.global.migrations.image.tag }}"
-          imagePullPolicy: {{ .Values.global.migrations.image.pullPolicy }}
+          image: "{{ .Values.component.migrations.image.repository }}:{{ .Values.component.migrations.image.tag }}"
+          imagePullPolicy: {{ .Values.component.migrations.image.pullPolicy }}
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
           resources:
-            {{- toYaml .Values.global.resources | nindent 12 }}
+            {{- toYaml (default .Values.global.resources .Values.component.migrations.resources) | nindent 12 }}
           args: ["update"]
           env:
             - name: LIQUIBASE_COMMAND_URL
-              value: "jdbc:postgresql://{{ .Values.global.database.host }}:{{ .Values.global.database.port }}/{{ .Values.global.database.name }}"
-            - name: LIQUIBASE_COMMAND_USERNAME
-              value: {{ .Values.global.database.user | quote }}
-            - name: LIQUIBASE_COMMAND_CHANGELOG_FILE
-              value: /liquibase/migrations/db.changelog-master.yaml
-            - name: LIQUIBASE_COMMAND_PASSWORD
+              value: "jdbc:postgresql://{{ .Values.component.migrations.database.host }}:{{ .Values.component.migrations.database.port }}/{{ .Values.component.migrations.database.name }}"
+            {{- range $envName, $secretKey := .Values.component.migrations.database.credentials.keys }}
+            - name: {{ $envName }}
               valueFrom:
                 secretKeyRef:
-                  name: {{ .Values.global.database.passwordSecret.name }}
-                  key: {{ .Values.global.database.passwordSecret.key }}
+                  name: {{ $.Values.component.secretName | quote }}
+                  key: {{ $secretKey | quote }}
+            {{- end }}
+            - name: LIQUIBASE_COMMAND_CHANGELOG_FILE
+              value: /liquibase/migrations/db.changelog-master.yaml
 {{- end }}
