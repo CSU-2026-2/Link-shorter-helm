@@ -16,19 +16,22 @@ The chart deploys:
 
 PostgreSQL and Kafka are external dependencies. Their host, port/brokers and
 non-secret connection settings are declared by the service that uses them. Login,
-password and other credentials are synchronized from Vault into Kubernetes Secrets
-outside this chart. The chart only references those existing Secrets through
-`secretKeyRef`; secret values are not stored in this repository.
+password and other credentials are stored in OpenBao and synchronized by an
+`ExternalSecret` rendered by this chart. The existing `SecretStore` is not created
+or changed by this chart.
 
 ## One Secret per service
 
-Set `component.secretName` once in the service's values file. The Deployment and
-the migration Job use that same Kubernetes Secret, and each container gets only
-the keys it explicitly references through `secretKeyRef`.
+Set `component.secretName` once in the service's values file. The chart creates one
+`ExternalSecret` per service, targeting that Kubernetes Secret. The Deployment and
+the migration Job use the same target Secret, and each container gets only the keys
+it explicitly references through `secretKeyRef`.
 
-Configure the existing Vault integration to sync one KV entry per service:
+Configure OpenBao with one KV entry per service. The existing `SecretStore/openbao`
+is expected to point to the KV mount `secret`; therefore `remoteKey: link-service`
+reads the full OpenBao path `secret/link-service`. The paths used by the chart are:
 
-| Vault path (with KV mounted at `secret`) | Kubernetes Secret in `link-shorter` | Keys used by the current values |
+| OpenBao path | Target Kubernetes Secret in `link-shorter` | Keys used by the current values |
 | --- | --- | --- |
 | `secret/link-service` | `link-service` | `POSTGRES_USER`, `POSTGRES_PASSWORD` |
 | `secret/redirect-service` | `redirect-service` | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `KAFKA_USERNAME`, `KAFKA_PASSWORD` |
@@ -70,9 +73,9 @@ shared template is intentionally validated against all three releases.
 Only a service that declares `component.migrations.enabled: true` gets a migration
 Job. Its database host, port and name are declared under
 `component.migrations.database`, independently from the application dependency.
-Migration credentials are also read from an existing Kubernetes Secret. That Secret
-must exist before the migration Job or Deployment starts. The migration Job runs as
-an Argo CD `PreSync` hook at wave `-1`.
+Migration credentials are read from the same target Kubernetes Secret. The
+`ExternalSecret` is applied as an Argo CD `PreSync` hook at wave `-2`, and the
+migration Job runs as a `PreSync` hook at wave `-1`.
 
 ## Local validation
 
@@ -99,11 +102,14 @@ helm upgrade --install link-service . \
   --timeout 10m
 ```
 
-Before installation, make sure the external Vault integration has synced the
-service's Kubernetes Secret in the release namespace. To check the Secret and
-its key names without printing values:
+Before installation, make sure the existing `SecretStore/openbao` is available in
+the release namespace and that the OpenBao paths contain the required keys. The
+chart then creates the `ExternalSecret` and the target Kubernetes Secret. To check
+the synchronization status and key names without printing values:
 
 ```bash
+kubectl -n link-shorter get externalsecret link-service
+kubectl -n link-shorter describe externalsecret link-service
 kubectl -n link-shorter describe secret link-service
 ```
 
