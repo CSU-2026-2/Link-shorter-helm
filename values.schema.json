@@ -34,7 +34,7 @@
     },
     "component": {
       "type": "object",
-      "required": ["name", "image", "replicaCount", "containerPort", "service", "httpRoute", "pdb", "probes", "migrations"],
+      "required": ["name", "secretName", "image", "replicaCount", "containerPort", "service", "httpRoute", "pdb", "probes", "migrations"],
       "if": {
         "anyOf": [
           { "required": ["database"], "properties": { "database": { "$ref": "#/$defs/enabledDependency" } } },
