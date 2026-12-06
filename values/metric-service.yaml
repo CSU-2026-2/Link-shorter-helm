@@ -2,7 +2,7 @@ component:
   name: metric-service
   image:
     repository: ghcr.io/csu-2026-2/metric-service
-    tag: metric-service-sha-0000000
+    tag: metric-service-sha-052c272
     pullPolicy: IfNotPresent
   replicaCount: 2
   containerPort: 8080
