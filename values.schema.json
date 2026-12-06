@@ -5,7 +5,7 @@
   "properties": {
     "global": {
       "type": "object",
-      "required": ["database", "kafka", "migrations", "resources"],
+      "required": ["resources"],
       "properties": {
         "imagePullSecrets": {
           "type": "array",
@@ -16,59 +16,36 @@
           }
         },
         "appEnvironment": { "type": "string", "minLength": 1 },
-        "database": {
-          "type": "object",
-          "required": ["host", "port", "user", "name", "passwordSecret"],
-          "properties": {
-            "host": { "type": "string", "minLength": 1 },
-            "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
-            "user": { "type": "string", "minLength": 1 },
-            "name": { "type": "string", "minLength": 1 },
-            "maxConnections": { "type": "integer", "minimum": 1 },
-            "passwordSecret": {
-              "type": "object",
-              "required": ["name", "key"],
-              "properties": {
-                "name": { "type": "string", "minLength": 1 },
-                "key": { "type": "string", "minLength": 1 }
-              }
-            }
-          }
-        },
-        "kafka": {
-          "type": "object",
-          "required": ["brokers", "topic"],
-          "properties": {
-            "brokers": { "type": "string", "minLength": 1 },
-            "topic": { "type": "string", "minLength": 1 }
-          }
-        },
-        "migrations": {
-          "type": "object",
-          "required": ["enabled", "image"],
-          "properties": {
-            "enabled": { "type": "boolean" },
-            "backoffLimit": { "type": "integer", "minimum": 0 },
-            "activeDeadlineSeconds": { "type": "integer", "minimum": 1 },
-            "image": {
-              "type": "object",
-              "required": ["repository", "tag"],
-              "properties": {
-                "repository": { "type": "string", "minLength": 1 },
-                "pullPolicy": { "type": "string", "enum": ["Always", "IfNotPresent", "Never"] },
-                "tag": { "type": "string", "minLength": 1 }
-              }
-            }
-          }
-        },
-        "resources": { "type": "object" }
+        "resources": { "type": "object" },
+        "nodeSelector": { "type": "object" },
+        "tolerations": { "type": "array" },
+        "affinity": { "type": "object" }
+      }
+    },
+    "podSecurityContext": { "type": "object" },
+    "securityContext": { "type": "object" },
+    "serviceAccount": {
+      "type": "object",
+      "properties": {
+        "create": { "type": "boolean" },
+        "name": { "type": "string" },
+        "automount": { "type": "boolean" }
       }
     },
     "component": {
       "type": "object",
-      "required": ["name", "image", "replicaCount", "containerPort", "service", "httpRoute", "pdb", "probes"],
+      "required": ["name", "image", "replicaCount", "containerPort", "service", "httpRoute", "pdb", "probes", "migrations"],
+      "if": {
+        "anyOf": [
+          { "required": ["database"], "properties": { "database": { "$ref": "#/$defs/enabledDependency" } } },
+          { "required": ["kafka"], "properties": { "kafka": { "$ref": "#/$defs/enabledDependency" } } },
+          { "required": ["migrations"], "properties": { "migrations": { "$ref": "#/$defs/enabledDependency" } } }
+        ]
+      },
+      "then": { "required": ["secretName"] },
       "properties": {
         "name": { "type": "string", "minLength": 1 },
+        "secretName": { "type": "string", "minLength": 1 },
         "image": {
           "type": "object",
           "required": ["repository", "tag"],
@@ -80,8 +57,16 @@
         },
         "replicaCount": { "type": "integer", "minimum": 1 },
         "containerPort": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "terminationGracePeriodSeconds": { "type": "integer", "minimum": 0 },
+        "podAnnotations": { "type": "object" },
         "env": { "type": "object" },
         "resources": { "type": "object" },
+        "nodeSelector": { "type": "object" },
+        "tolerations": { "type": "array" },
+        "affinity": { "type": "object" },
+        "database": { "$ref": "#/$defs/serviceDependency" },
+        "kafka": { "$ref": "#/$defs/serviceDependency" },
+        "migrations": { "$ref": "#/$defs/migrations" },
         "service": {
           "type": "object",
           "required": ["enabled", "type", "port"],
@@ -110,6 +95,86 @@
         },
         "pdb": { "type": "object" },
         "probes": { "type": "object" }
+      }
+    }
+  },
+  "$defs": {
+    "enabledDependency": {
+      "required": ["enabled"],
+      "properties": { "enabled": { "const": true } }
+    },
+    "secretCredentials": {
+      "type": "object",
+      "required": ["keys"],
+      "additionalProperties": false,
+      "properties": {
+        "keys": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "pattern": "^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$" },
+          "additionalProperties": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$" }
+        }
+      }
+    },
+    "serviceDependency": {
+      "type": "object",
+      "required": ["enabled"],
+      "allOf": [
+        {
+          "if": { "properties": { "enabled": { "const": true } } },
+          "then": { "required": ["credentials"] }
+        }
+      ],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "host": { "type": "string", "minLength": 1 },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "brokers": { "type": "string", "minLength": 1 },
+        "topic": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "maxConnections": { "type": "integer", "minimum": 1 },
+        "credentials": {
+          "$ref": "#/$defs/secretCredentials"
+        }
+      }
+    },
+    "migrations": {
+      "type": "object",
+      "required": ["enabled"],
+      "allOf": [
+        {
+          "if": { "properties": { "enabled": { "const": true } } },
+          "then": {
+            "required": ["image", "backoffLimit", "activeDeadlineSeconds", "database"]
+          }
+        }
+      ],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "backoffLimit": { "type": "integer", "minimum": 0 },
+        "activeDeadlineSeconds": { "type": "integer", "minimum": 1 },
+        "resources": { "type": "object" },
+        "image": {
+          "type": "object",
+          "required": ["repository", "tag"],
+          "properties": {
+            "repository": { "type": "string", "minLength": 1 },
+            "pullPolicy": { "type": "string", "enum": ["Always", "IfNotPresent", "Never"] },
+            "tag": { "type": "string", "minLength": 1 }
+          }
+        },
+        "database": {
+          "type": "object",
+          "required": ["host", "port", "name", "credentials"],
+          "properties": {
+            "host": { "type": "string", "minLength": 1 },
+            "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+            "name": { "type": "string", "minLength": 1 },
+            "credentials": {
+              "$ref": "#/$defs/secretCredentials"
+            }
+          }
+        }
       }
     }
   }

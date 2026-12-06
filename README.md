@@ -2,7 +2,8 @@
 
 Reusable Helm chart for the three services in the `CSU-2026-2/Link-shorter`
 monorepository. Each service is installed as a separate Helm release and Argo CD
-Application while sharing the same chart and PostgreSQL database.
+Application while sharing the same chart; services declare their own external
+dependencies in their values files.
 
 The chart deploys:
 
@@ -11,11 +12,38 @@ The chart deploys:
 - `/healthz` liveness and `/readyz` readiness probes;
 - an optional Gateway API `HTTPRoute`;
 - an optional `PodDisruptionBudget`;
-- a shared Liquibase migration `Job` executed as an Argo CD `PreSync` hook.
+- an optional per-service Liquibase migration `Job` executed as an Argo CD `PreSync` hook.
 
-PostgreSQL and Kafka are external dependencies. The database password is read from
-the Secret named by `global.database.passwordSecret`; secret values are not stored in
-this repository.
+PostgreSQL and Kafka are external dependencies. Their host, port/brokers and
+non-secret connection settings are declared by the service that uses them. Login,
+password and other credentials are synchronized from Vault into Kubernetes Secrets
+outside this chart. The chart only references those existing Secrets through
+`secretKeyRef`; secret values are not stored in this repository.
+
+## One Secret per service
+
+Set `component.secretName` once in the service's values file. The Deployment and
+the migration Job use that same Kubernetes Secret, and each container gets only
+the keys it explicitly references through `secretKeyRef`.
+
+Configure the existing Vault integration to sync one KV entry per service:
+
+| Vault path (with KV mounted at `secret`) | Kubernetes Secret in `link-shorter` | Keys used by the current values |
+| --- | --- | --- |
+| `secret/link-service` | `link-service` | `POSTGRES_USER`, `POSTGRES_PASSWORD` |
+| `secret/redirect-service` | `redirect-service` | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `KAFKA_USERNAME`, `KAFKA_PASSWORD` |
+| `secret/metric-service` | `metric-service` | `KAFKA_USERNAME`, `KAFKA_PASSWORD` |
+
+`redirect-service` uses PostgreSQL for its redirect outbox and Kafka for
+`analytics.events`. Its gRPC target for resolving short codes remains the
+non-secret `LINK_SERVICE_GRPC_ADDR` value in its values file.
+
+Use `UPPER_SNAKE_CASE` for the keys. Each `credentials.keys` entry maps a
+container environment variable (left) to a key in the same service Secret
+(right). Liquibase receives `LIQUIBASE_COMMAND_USERNAME` and
+`LIQUIBASE_COMMAND_PASSWORD`, both mapped to the same `POSTGRES_USER` and
+`POSTGRES_PASSWORD` keys used by the application. If migrations need a separate
+database account, add separate Vault keys and map those keys instead.
 
 ## Independent service releases
 
@@ -39,9 +67,12 @@ Deployment/metric-service
 Changing one service values file updates only that service's release. Changing a
 shared template is intentionally validated against all three releases.
 
-The three releases use one common migration image and one common database. Each
-release runs the same idempotent Liquibase changelog as its own PreSync Job. Liquibase
-coordinates concurrent access with `DATABASECHANGELOGLOCK`.
+Only a service that declares `component.migrations.enabled: true` gets a migration
+Job. Its database host, port and name are declared under
+`component.migrations.database`, independently from the application dependency.
+Migration credentials are also read from an existing Kubernetes Secret. That Secret
+must exist before the migration Job or Deployment starts. The migration Job runs as
+an Argo CD `PreSync` hook at wave `-1`.
 
 ## Local validation
 
@@ -68,12 +99,12 @@ helm upgrade --install link-service . \
   --timeout 10m
 ```
 
-Before installation, create the database password Secret in the target namespace:
+Before installation, make sure the external Vault integration has synced the
+service's Kubernetes Secret in the release namespace. To check the Secret and
+its key names without printing values:
 
 ```bash
-kubectl create secret generic link-shorter-db \
-  --namespace link-shorter \
-  --from-literal=POSTGRES_PASSWORD='use-your-secret-manager-instead'
+kubectl -n link-shorter describe secret link-service
 ```
 
 For a public endpoint, configure `httpRoute.enabled`, the existing Gateway name,
