@@ -28,6 +28,13 @@ component:
       tag: migrations-sha-052c272
     backoffLimit: 3
     activeDeadlineSeconds: 300
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        cpu: 500m
+        memory: 1Gi
     database:
       host: 89.108.101.46
       port: 17771
