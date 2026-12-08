@@ -21,10 +21,28 @@ component:
   kafka:
     enabled: false
   migrations:
-    enabled: false
+    enabled: true
     image:
       repository: ghcr.io/csu-2026-2/link-shorter-migrations
+      pullPolicy: IfNotPresent
       tag: migrations-sha-213ee40
+    backoffLimit: 3
+    activeDeadlineSeconds: 300
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        cpu: 500m
+        memory: 1Gi
+    database:
+      host: 89.108.101.46
+      port: 17771
+      name: team4
+      credentials:
+        keys:
+          LIQUIBASE_COMMAND_USERNAME: POSTGRES_USER
+          LIQUIBASE_COMMAND_PASSWORD: POSTGRES_PASSWORD
   env:
     LINK_SERVICE_GRPC_ADDR: link-service:9090
   resources: {}
