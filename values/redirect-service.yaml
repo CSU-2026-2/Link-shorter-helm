@@ -22,6 +22,9 @@ component:
     enabled: false
   migrations:
     enabled: false
+    image:
+      repository: ghcr.io/csu-2026-2/link-shorter-migrations
+      tag: migrations-sha-213ee40
   env:
     LINK_SERVICE_GRPC_ADDR: link-service:9090
   resources: {}
