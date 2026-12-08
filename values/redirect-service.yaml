@@ -59,3 +59,8 @@ component:
       periodSeconds: 10
       timeoutSeconds: 2
       failureThreshold: 3
+global:
+  migrations:
+    image:
+      repository: ghcr.io/csu-2026-2/link-shorter-migrations
+      tag: migrations-sha-6e83744
