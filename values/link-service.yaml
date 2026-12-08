@@ -7,6 +7,9 @@ component:
     pullPolicy: IfNotPresent
   replicaCount: 2
   containerPort: 8080
+  grpc:
+    enabled: true
+    port: 9090
   terminationGracePeriodSeconds: 15
   database:
     enabled: true

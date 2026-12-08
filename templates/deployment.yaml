@@ -40,6 +40,13 @@ spec:
             - name: http
               containerPort: {{ .Values.component.containerPort }}
               protocol: TCP
+            {{- with .Values.component.grpc }}
+            {{- if .enabled }}
+            - name: grpc
+              containerPort: {{ .port }}
+              protocol: TCP
+            {{- end }}
+            {{- end }}
           env:
             - name: APP_NAME
               value: {{ include "link-shorter.name" . | quote }}
@@ -49,6 +56,12 @@ spec:
               value: 0.0.0.0
             - name: HTTP_PORT
               value: {{ .Values.component.containerPort | quote }}
+            {{- with .Values.component.grpc }}
+            {{- if .enabled }}
+            - name: GRPC_ADDRESS
+              value: {{ printf "0.0.0.0:%v" .port | quote }}
+            {{- end }}
+            {{- end }}
             {{- with .Values.component.database }}
             {{- if .enabled }}
             - name: POSTGRES_HOST

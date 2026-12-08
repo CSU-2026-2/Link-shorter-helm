@@ -44,7 +44,7 @@ component:
           LIQUIBASE_COMMAND_USERNAME: POSTGRES_USER
           LIQUIBASE_COMMAND_PASSWORD: POSTGRES_PASSWORD
   env:
-    LINK_SERVICE_GRPC_ADDR: link-service:9090
+    LINK_GRPC_ADDRESS: link-service:9090
   resources: {}
   nodeSelector: {}
   tolerations: []

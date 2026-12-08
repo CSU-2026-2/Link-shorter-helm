@@ -49,6 +49,20 @@
         },
         "replicaCount": { "type": "integer", "minimum": 1 },
         "containerPort": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "grpc": {
+          "type": "object",
+          "required": ["enabled"],
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "port": { "type": "integer", "minimum": 1, "maximum": 65535 }
+          },
+          "allOf": [
+            {
+              "if": { "properties": { "enabled": { "const": true } } },
+              "then": { "required": ["port"] }
+            }
+          ]
+        },
         "terminationGracePeriodSeconds": { "type": "integer", "minimum": 0 },
         "podAnnotations": { "type": "object" },
         "env": { "type": "object" },

@@ -38,8 +38,15 @@ reads the full OpenBao path `secret/link-service`. The paths used by the chart a
 | `secret/metric-service` | `metric-service` | `KAFKA_USERNAME`, `KAFKA_PASSWORD` |
 
 `redirect-service` uses PostgreSQL for its redirect outbox and Kafka for
-`analytics.events`. Its gRPC target for resolving short codes remains the
-non-secret `LINK_SERVICE_GRPC_ADDR` value in its values file.
+`analytics.events`. It resolves short codes through the internal gRPC endpoint
+of `link-service`. The Link release exposes `component.grpc.port` (9090 by
+default) on its container and ClusterIP Service and sets `GRPC_ADDRESS` to listen
+on that port. The Redirect release sets `LINK_GRPC_ADDRESS` to
+`link-service:9090`; this short DNS name assumes both releases are in the same
+namespace and the Link Service is named `link-service`. Update the address if
+the Service name, namespace or port changes (for example,
+`link-service.link-shorter.svc:9090` across namespaces). The gRPC connection is
+plaintext inside the cluster and is not exposed through the HTTPRoute.
 
 Use `UPPER_SNAKE_CASE` for the keys. Each `credentials.keys` entry maps a
 container environment variable (left) to a key in the same service Secret
