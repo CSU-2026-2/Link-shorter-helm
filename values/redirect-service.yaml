@@ -3,7 +3,7 @@ component:
   secretName: redirect-service
   image:
     repository: ghcr.io/csu-2026-2/redirect-service
-    tag: redirect-service-sha-0d80333
+    tag: redirect-service-sha-6e83744
     pullPolicy: IfNotPresent
   replicaCount: 2
   containerPort: 8080
