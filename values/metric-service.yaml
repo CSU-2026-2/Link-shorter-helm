@@ -12,6 +12,9 @@ component:
     enabled: false
   migrations:
     enabled: false
+    image:
+      repository: ghcr.io/csu-2026-2/link-shorter-migrations
+      tag: migrations-sha-213ee40
   env:
     KAFKA_CONSUMER_GROUP: metric-service
   resources: {}
