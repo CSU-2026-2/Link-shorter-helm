@@ -27,7 +27,9 @@ component:
         POSTGRES_USER: POSTGRES_USER
         POSTGRES_PASSWORD: POSTGRES_PASSWORD
   kafka:
-    enabled: false
+    enabled: true
+    brokers: kafka:9092
+    topic: analytics.events
   migrations:
     enabled: true
     image:
