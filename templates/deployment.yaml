@@ -78,12 +78,14 @@ spec:
             - name: POSTGRES_MAX_CONNS
               value: {{ . | quote }}
             {{- end }}
-            {{- range $envName, $secretKey := .credentials.keys }}
+            {{- with .credentials }}
+            {{- range $envName, $secretKey := .keys }}
             - name: {{ $envName }}
               valueFrom:
                 secretKeyRef:
                   name: {{ $.Values.component.secretName | quote }}
                   key: {{ $secretKey | quote }}
+            {{- end }}
             {{- end }}
             {{- end }}
             {{- end }}
@@ -93,12 +95,14 @@ spec:
               value: {{ .brokers | quote }}
             - name: KAFKA_TOPIC
               value: {{ .topic | quote }}
-            {{- range $envName, $secretKey := .credentials.keys }}
+            {{- with .credentials }}
+            {{- range $envName, $secretKey := .keys }}
             - name: {{ $envName }}
               valueFrom:
                 secretKeyRef:
                   name: {{ $.Values.component.secretName | quote }}
                   key: {{ $secretKey | quote }}
+            {{- end }}
             {{- end }}
             {{- end }}
             {{- end }}
