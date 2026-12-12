@@ -6,6 +6,11 @@ component:
     tag: metric-service-sha-cbf74ca
     pullPolicy: IfNotPresent
   replicaCount: 2
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 80
   containerPort: 8080
   terminationGracePeriodSeconds: 15
   database:

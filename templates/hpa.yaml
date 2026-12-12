@@ -1,0 +1,22 @@
+{{- if .Values.component.autoscaling.enabled }}
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ include "link-shorter.fullname" . }}
+  labels:
+    {{- include "link-shorter.labels" . | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ include "link-shorter.fullname" . }}
+  minReplicas: {{ .Values.component.autoscaling.minReplicas }}
+  maxReplicas: {{ .Values.component.autoscaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.component.autoscaling.targetCPUUtilizationPercentage }}
+{{- end }}
