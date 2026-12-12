@@ -22,12 +22,21 @@ or changed by this chart.
 
 ## Kafka single-broker
 
-The repository contains the minimal Kafka configuration in
-`values/kafka-minimal-values.yaml`. It uses the `kafka` Helm chart from
-`https://repo.helmforge.dev`, Kafka KRaft `single-broker` mode, one internal
-`ClusterIP` bootstrap Service named `kafka`, plaintext communication and an 8Gi
-PVC. An Argo CD Sync Job creates the `analytics.events` topic with one partition
-and replication factor one.
+The Kafka deployment is a separate Helm chart in `kafka-chart/`, managed by its
+own Argo CD Application so the three independent service releases share one broker.
+It follows the explicit KRaft StatefulSet pattern used in `demo-app-helm`: one
+broker/controller replica, internal bootstrap and headless Services, persistent
+storage, non-root container security context, TCP probes, explicit replication
+settings and retention limits. The chart image is pinned to `apache/kafka:4.3.2`.
+
+`values/kafka-minimal-values.yaml` configures the `kafka` release in the
+`link-shorter` namespace, an internal plaintext `ClusterIP` Service, an 8Gi
+PVC using the cluster's default StorageClass, and the existing resource requests
+and limits. Automatic topic
+creation remains disabled. A Sync Job waits for the broker and creates
+`analytics.events` with one partition and replication factor one. The three
+service releases continue to connect to `kafka:9092` and retain their existing
+`KAFKA_BROKERS` and `KAFKA_TOPIC` environment variables.
 
 The service values configure the Kafka clients as follows:
 
@@ -42,24 +51,22 @@ does not allow applying Application manifests from the repository, create the
 Application through the Argo CD UI:
 
 1. Create an Application named `kafka` in project `default`.
-2. Set the Helm source repository to `https://repo.helmforge.dev`, chart to
-   `kafka`, and version to `2.0.0`.
-3. Set the destination cluster to `https://kubernetes.default.svc` and namespace
+2. Set the source repository to
+   `https://github.com/CSU-2026-2/Link-shorter-helm.git`, target revision to
+   `main`, and path to `kafka-chart`. Set Helm release name to `kafka`.
+3. Use `values/kafka-minimal-values.yaml` as the Helm values file. The manifest
+   `argocd/kafka-application.yaml` uses an Argo CD multi-source Application to
+   load this values file from the same Git repository.
+4. Set the destination cluster to `https://kubernetes.default.svc` and namespace
    to `link-shorter`; enable namespace creation if the namespace is not present.
-4. Configure the Helm values using `values/kafka-minimal-values.yaml`. With an
-   Argo CD version that supports multiple sources, add the Git repository
-   `https://github.com/CSU-2026-2/Link-shorter-helm.git` as a values source with
-   ref `values`, then use
-   `$values/values/kafka-minimal-values.yaml` as the values file. Otherwise,
-   paste the contents of that file into the UI's Helm values field.
 5. Sync the `kafka` Application and wait until the StatefulSet, Pod and topic
    creation Job complete successfully.
 6. Sync or refresh the `link-service`, `redirect-service` and `metric-service`
    Applications. They connect to `kafka:9092` inside the same namespace.
 
-The topic Job is part of the Kafka Helm values and is an Argo CD `Sync` hook. It
-waits for the broker, then runs `kafka-topics.sh --create --if-not-exists` for
-`analytics.events`.
+The topic Job is defined in `kafka-chart/templates/topic-job.yaml` and is an
+Argo CD `Sync` hook. It waits for the broker, then runs
+`kafka-topics.sh --create --if-not-exists` for `analytics.events`.
 
 ## One Secret per service
 
@@ -131,8 +138,10 @@ migration Job runs as a `PreSync` hook at wave `-1`.
 helm lint . -f values/link-service.yaml
 helm lint . -f values/redirect-service.yaml
 helm lint . -f values/metric-service.yaml
+helm lint kafka-chart -f values/kafka-minimal-values.yaml
 
 helm template link-service . -n link-shorter -f values/link-service.yaml
+helm template kafka kafka-chart -n link-shorter -f values/kafka-minimal-values.yaml
 ```
 
 The default `imagePullSecrets` value assumes that the GHCR package is private and

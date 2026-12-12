@@ -6,9 +6,9 @@ metadata:
 spec:
   project: default
   sources:
-    - repoURL: https://repo.helmforge.dev
-      chart: kafka
-      targetRevision: 2.0.0
+    - repoURL: https://github.com/CSU-2026-2/Link-shorter-helm.git
+      targetRevision: main
+      path: kafka-chart
       helm:
         releaseName: kafka
         valueFiles:

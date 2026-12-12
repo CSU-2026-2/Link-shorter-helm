@@ -1,76 +1,27 @@
-# Используем топологию с одним брокером
-architecture: single-broker
-
-# Фиксируем имя bootstrap Service, чтобы сервисы подключались по kafka:9092.
+# Конфигурация отдельного Kafka-релиза с одним broker/controller в KRaft.
 fullnameOverride: kafka
 
-# Для простого внутреннего взаимодействия достаточно plaintext.
-security:
-  mode: plaintext
+image: apache/kafka:4.3.2
+imagePullPolicy: IfNotPresent
+heapOpts: -Xms256m -Xmx384m
+partitions: 1
+autoCreateTopics: false
+topic: analytics.events
+topicPartitions: 1
+topicReplicationFactor: 1
 
-service:
-  type: ClusterIP
+persistence:
+  size: 8Gi
 
-config:
-  numPartitions: 1
-  autoCreateTopicsEnabled: false
-  deleteTopicEnabled: true
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: 500m
+    memory: 1Gi
 
-singleBroker:
-  persistence:
-    # Для учебных целей можно отключить но с PVC данные переживут перезапуск пода. 8Gi более чем достаточно.
-    enabled: true
-    size: 8Gi
-
-  resources:
-    requests:
-      cpu: "250m"
-      memory: "512Mi"
-    limits:
-      cpu: "500m"
-      memory: "1Gi"
-
-# Топик создаётся после готовности Kafka отдельным Argo CD Sync Job.
-extraManifests:
-  - apiVersion: batch/v1
-    kind: Job
-    metadata:
-      name: kafka-create-analytics-topic
-      annotations:
-        argocd.argoproj.io/hook: Sync
-        argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
-        argocd.argoproj.io/sync-wave: "1"
-    spec:
-      backoffLimit: 6
-      ttlSecondsAfterFinished: 300
-      template:
-        spec:
-          restartPolicy: OnFailure
-          containers:
-            - name: create-topic
-              image: docker.io/apache/kafka:4.4.0
-              imagePullPolicy: IfNotPresent
-              command:
-                - /bin/sh
-                - -ec
-                - |
-                  attempt=1
-                  while [ "${attempt}" -le 60 ]; do
-                    if /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list >/dev/null 2>&1; then
-                      break
-                    fi
-                    if [ "${attempt}" -eq 60 ]; then
-                      echo "Kafka did not become ready in time" >&2
-                      exit 1
-                    fi
-                    sleep 5
-                    attempt=$((attempt + 1))
-                  done
-
-                  /opt/kafka/bin/kafka-topics.sh \
-                    --bootstrap-server kafka:9092 \
-                    --create \
-                    --if-not-exists \
-                    --topic analytics.events \
-                    --partitions 1 \
-                    --replication-factor 1
+nodeSelector:
+  kubernetes.io/os: linux
+tolerations: []
+affinity: {}
