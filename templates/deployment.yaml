@@ -4,6 +4,7 @@ metadata:
   name: {{ include "link-shorter.fullname" . }}
   labels:
     {{- include "link-shorter.labels" . | nindent 4 }}
+    app.kubernetes.io/version: {{ .Values.component.image.tag | quote }}
 spec:
   {{- if not .Values.component.autoscaling.enabled }}
   replicas: {{ .Values.component.replicaCount }}
@@ -16,6 +17,7 @@ spec:
     metadata:
       labels:
         {{- include "link-shorter.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/version: {{ .Values.component.image.tag | quote }}
       {{- with .Values.component.podAnnotations }}
       annotations:
         {{- toYaml . | nindent 8 }}
