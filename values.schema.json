@@ -34,7 +34,7 @@
     },
     "component": {
       "type": "object",
-      "required": ["name", "secretName", "image", "replicaCount", "containerPort", "service", "httpRoute", "pdb", "probes", "migrations"],
+      "required": ["name", "secretName", "image", "replicaCount", "autoscaling", "containerPort", "service", "httpRoute", "pdb", "probes", "migrations"],
       "properties": {
         "name": { "type": "string", "minLength": 1 },
         "secretName": { "type": "string", "minLength": 1 },
@@ -48,6 +48,16 @@
           }
         },
         "replicaCount": { "type": "integer", "minimum": 1 },
+        "autoscaling": {
+          "type": "object",
+          "required": ["enabled", "minReplicas", "maxReplicas", "targetCPUUtilizationPercentage"],
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "minReplicas": { "type": "integer", "minimum": 2 },
+            "maxReplicas": { "type": "integer", "minimum": 2 },
+            "targetCPUUtilizationPercentage": { "type": "integer", "minimum": 1, "maximum": 100 }
+          }
+        },
         "containerPort": { "type": "integer", "minimum": 1, "maximum": 65535 },
         "grpc": {
           "type": "object",
