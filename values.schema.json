@@ -80,8 +80,8 @@
         "nodeSelector": { "type": "object" },
         "tolerations": { "type": "array" },
         "affinity": { "type": "object" },
-        "database": { "$ref": "#/$defs/serviceDependency" },
-        "kafka": { "$ref": "#/$defs/serviceDependency" },
+        "database": { "$ref": "#/$defs/databaseDependency" },
+        "kafka": { "$ref": "#/$defs/kafkaDependency" },
         "migrations": { "$ref": "#/$defs/migrations" },
         "service": {
           "type": "object",
@@ -132,7 +132,7 @@
         }
       }
     },
-    "serviceDependency": {
+    "databaseDependency": {
       "type": "object",
       "required": ["enabled"],
       "allOf": [
@@ -149,6 +149,24 @@
         "topic": { "type": "string", "minLength": 1 },
         "name": { "type": "string", "minLength": 1 },
         "maxConnections": { "type": "integer", "minimum": 1 },
+        "credentials": {
+          "$ref": "#/$defs/secretCredentials"
+        }
+      }
+    },
+    "kafkaDependency": {
+      "type": "object",
+      "required": ["enabled"],
+      "allOf": [
+        {
+          "if": { "properties": { "enabled": { "const": true } } },
+          "then": { "required": ["brokers", "topic"] }
+        }
+      ],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "brokers": { "type": "string", "minLength": 1 },
+        "topic": { "type": "string", "minLength": 1 },
         "credentials": {
           "$ref": "#/$defs/secretCredentials"
         }

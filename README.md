@@ -20,6 +20,47 @@ password and other credentials are stored in OpenBao and synchronized by an
 `ExternalSecret` rendered by this chart. The existing `SecretStore` is not created
 or changed by this chart.
 
+## Kafka single-broker
+
+The repository contains the minimal Kafka configuration in
+`values/kafka-minimal-values.yaml`. It uses the `kafka` Helm chart from
+`https://repo.helmforge.dev`, Kafka KRaft `single-broker` mode, one internal
+`ClusterIP` bootstrap Service named `kafka`, plaintext communication and an 8Gi
+PVC. An Argo CD Sync Job creates the `analytics.events` topic with one partition
+and replication factor one.
+
+The service values configure the Kafka clients as follows:
+
+| Service | Role | Topic | Consumer group |
+| --- | --- | --- | --- |
+| `link-service` | producer | `analytics.events` | — |
+| `redirect-service` | producer | `analytics.events` | — |
+| `metric-service` | consumer | `analytics.events` | `metric-service` |
+
+`argocd/kafka-application.yaml` is a reference Application manifest. If Argo CD
+does not allow applying Application manifests from the repository, create the
+Application through the Argo CD UI:
+
+1. Create an Application named `kafka` in project `default`.
+2. Set the Helm source repository to `https://repo.helmforge.dev`, chart to
+   `kafka`, and version to `2.0.0`.
+3. Set the destination cluster to `https://kubernetes.default.svc` and namespace
+   to `link-shorter`; enable namespace creation if the namespace is not present.
+4. Configure the Helm values using `values/kafka-minimal-values.yaml`. With an
+   Argo CD version that supports multiple sources, add the Git repository
+   `https://github.com/CSU-2026-2/Link-shorter-helm.git` as a values source with
+   ref `values`, then use
+   `$values/values/kafka-minimal-values.yaml` as the values file. Otherwise,
+   paste the contents of that file into the UI's Helm values field.
+5. Sync the `kafka` Application and wait until the StatefulSet, Pod and topic
+   creation Job complete successfully.
+6. Sync or refresh the `link-service`, `redirect-service` and `metric-service`
+   Applications. They connect to `kafka:9092` inside the same namespace.
+
+The topic Job is part of the Kafka Helm values and is an Argo CD `Sync` hook. It
+waits for the broker, then runs `kafka-topics.sh --create --if-not-exists` for
+`analytics.events`.
+
 ## One Secret per service
 
 Set `component.secretName` once in the service's values file. The chart creates one
@@ -34,8 +75,8 @@ reads the full OpenBao path `secret/link-service`. The paths used by the chart a
 | OpenBao path | Target Kubernetes Secret in `link-shorter` | Keys used by the current values |
 | --- | --- | --- |
 | `secret/link-service` | `link-service` | `POSTGRES_USER`, `POSTGRES_PASSWORD` |
-| `secret/redirect-service` | `redirect-service` | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `KAFKA_USERNAME`, `KAFKA_PASSWORD` |
-| `secret/metric-service` | `metric-service` | `KAFKA_USERNAME`, `KAFKA_PASSWORD` |
+| `secret/redirect-service` | `redirect-service` | `POSTGRES_USER`, `POSTGRES_PASSWORD` |
+| `secret/metric-service` | `metric-service` | `POSTGRES_USER`, `POSTGRES_PASSWORD` |
 
 `redirect-service` uses PostgreSQL for its redirect outbox and Kafka for
 `analytics.events`. It resolves short codes through the internal gRPC endpoint
