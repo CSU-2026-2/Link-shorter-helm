@@ -3,7 +3,7 @@ component:
   secretName: metric-service
   image:
     repository: ghcr.io/csu-2026-2/metric-service
-    tag: metric-service-sha-0d80333
+    tag: metric-service-sha-cbf74ca
     pullPolicy: IfNotPresent
   replicaCount: 2
   containerPort: 8080
