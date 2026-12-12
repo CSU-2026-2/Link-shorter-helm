@@ -3,7 +3,7 @@ component:
   secretName: link-service
   image:
     repository: ghcr.io/csu-2026-2/link-shorter
-    tag: link-service-sha-6e83744
+    tag: link-service-sha-cbf74ca
     pullPolicy: IfNotPresent
   replicaCount: 2
   containerPort: 8080
