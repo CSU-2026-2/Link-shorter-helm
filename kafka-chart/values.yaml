@@ -9,7 +9,8 @@ topic: analytics.events
 topicPartitions: 1
 topicReplicationFactor: 1
 
-# The topic setup Job runs the Kafka CLI in a separate JVM.
+# Keep broker + topic Job within 500m of CPU limits during sync.
+# Six service pods reserve the other 1500m of the 2 CPU quota.
 topicJob:
   heapOpts: "-Xms64m -Xmx256m"
   resources:
@@ -17,7 +18,7 @@ topicJob:
       cpu: 100m
       memory: 256Mi
     limits:
-      cpu: 500m
+      cpu: 200m
       memory: 512Mi
 
 persistence:
@@ -28,7 +29,7 @@ resources:
     cpu: 250m
     memory: 512Mi
   limits:
-    cpu: 500m
+    cpu: 300m
     memory: 1Gi
 
 nodeSelector:
