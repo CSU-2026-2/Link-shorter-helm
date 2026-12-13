@@ -203,3 +203,28 @@ Kubernetes credentials and are not GitHub Actions secrets.
 
 The automatically provided `GITHUB_TOKEN` needs `packages: write` and `contents: write`
 permissions, which are declared in the workflow.
+
+## Redirect URL and Kafka delivery checks
+
+The Link release sets `PUBLIC_REDIRECT_URL` to the public HTTPS address of Redirect.
+When changing the Redirect route, update this value in `values/link-service.yaml`.
+Link builds short URLs at request time. Existing codes do not require a database migration.
+
+Both Kafka Services select the broker component only. The topic setup Job shares the
+release name but is not a broker. The broker advertises the same-namespace Service
+name and resolves the controller via the headless Service. Keep the four releases in
+the same namespace. The topic Job verifies the existing partition count, replication
+factor and leader availability without repartitioning stored events.
+
+After sync, inspect the broker endpoints and consumer lag with read-only commands:
+
+```sh
+kubectl -n link-shorter get endpointslices -l kubernetes.io/service-name=kafka -o wide
+kubectl -n link-shorter exec kafka-0 -- /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --describe --topic analytics.events
+kubectl -n link-shorter exec kafka-0 -- /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:9092 --describe --group metric-service
+```
+
+With one partition, only one member of the metric-service group consumes at a time.
+An empty backlog alone does not establish that publishers delivered an event.
+Check the source outboxes and processed_events using tools/check-analytics.sql in
+the application repository, then compare the API counters for the same link.
