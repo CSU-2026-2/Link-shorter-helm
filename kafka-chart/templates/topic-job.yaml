@@ -9,6 +9,7 @@ metadata:
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
     argocd.argoproj.io/sync-wave: "1"
 spec:
+  activeDeadlineSeconds: 420
   backoffLimit: 6
   ttlSecondsAfterFinished: 300
   template:
@@ -18,6 +19,7 @@ spec:
         app.kubernetes.io/instance: {{ .Release.Name }}
         app.kubernetes.io/component: topic-setup
     spec:
+      enableServiceLinks: false
       restartPolicy: OnFailure
       automountServiceAccountToken: false
       securityContext:
@@ -52,3 +54,13 @@ spec:
                 --topic {{ .Values.topic }} \
                 --partitions {{ .Values.topicPartitions }} \
                 --replication-factor {{ .Values.topicReplicationFactor }}
+
+              # A successful --if-not-exists alone does not prove that the topic has a leader.
+              description=$(/opt/kafka/bin/kafka-topics.sh --bootstrap-server {{ include "link-shorter-kafka.fullname" . }}:9092 --describe --topic {{ .Values.topic | quote }})
+              echo "$description"
+              echo "$description" | grep -Eq 'PartitionCount:[[:space:]]*{{ .Values.topicPartitions }}[[:space:]]'
+              echo "$description" | grep -Eq 'ReplicationFactor:[[:space:]]*{{ .Values.topicReplicationFactor }}[[:space:]]'
+              if echo "$description" | grep -Eq 'Leader:[[:space:]]*(none|-1)'; then
+                echo "A partition has no leader yet" >&2
+                exit 1
+              fi
