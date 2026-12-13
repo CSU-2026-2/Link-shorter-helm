@@ -9,6 +9,17 @@ topic: analytics.events
 topicPartitions: 1
 topicReplicationFactor: 1
 
+# The topic setup Job runs the Kafka CLI in a separate JVM.
+topicJob:
+  heapOpts: "-Xms64m -Xmx256m"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
 persistence:
   size: 8Gi
 
