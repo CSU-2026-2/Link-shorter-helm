@@ -3,7 +3,7 @@ component:
   secretName: link-service
   image:
     repository: ghcr.io/csu-2026-2/link-shorter
-    tag: link-service-sha-cbf74ca
+    tag: link-service-sha-f363c6a
     pullPolicy: IfNotPresent
   replicaCount: 2
   autoscaling:
