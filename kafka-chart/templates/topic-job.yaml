@@ -30,6 +30,11 @@ spec:
         - name: create-topic
           image: {{ .Values.image | quote }}
           imagePullPolicy: {{ .Values.imagePullPolicy }}
+          resources:
+            {{- toYaml .Values.topicJob.resources | nindent 12 }}
+          env:
+            - name: KAFKA_HEAP_OPTS
+              value: {{ .Values.topicJob.heapOpts | quote }}
           command:
             - /bin/sh
             - -ec
