@@ -3,7 +3,7 @@ component:
   secretName: redirect-service
   image:
     repository: ghcr.io/csu-2026-2/redirect-service
-    tag: redirect-service-sha-6e83744
+    tag: redirect-service-sha-f363c6a
     pullPolicy: IfNotPresent
   replicaCount: 2
   autoscaling:
